@@ -6,7 +6,41 @@ from database import SessionLocal
 from models import Sala
 from schemas import SalaCreate, SalaResponse, SalaUpdate
 
+from fastapi.exceptions import RequestValidationError
+from fastapi.responses import JSONResponse
+from starlette.exceptions import HTTPException as StarletteHTTPException
+
 app = FastAPI()
+
+@app.exception_handler(RequestValidationError)
+async def tratar_erro_validacao(request, exc):
+    erros = []
+
+    for erro in exc.errors():
+        erros.append({
+            "field": str(erro["loc"][-1]),
+            "message": erro["msg"].removeprefix("Value error, ")
+        })
+
+    return JSONResponse(
+        status_code=422,
+        content={
+            "status": 422,
+            "message": "Erro de validação",
+            "errors": erros
+        }
+    )
+
+@app.exception_handler(StarletteHTTPException)
+async def tratar_erro_http(request, exc):
+    return JSONResponse(
+        status_code=exc.status_code,
+        content={
+            "status": exc.status_code,
+            "message": exc.detail
+        },
+        headers=exc.headers
+    )
 
 
 def get_db():

@@ -1,16 +1,25 @@
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 
 class SalaCreate(BaseModel):          # dados para CRIAR
+    model_config = ConfigDict(str_strip_whitespace=True)
     nome: str = Field(min_length=1, max_length=100)
     capacidade: int = Field(gt=0)     
     localizacao: str = Field(min_length=1, max_length=100)
 
 
-class SalaUpdate(BaseModel):          # dados para ATUALIZAR 
+class SalaUpdate(BaseModel):
+    model_config = ConfigDict(str_strip_whitespace=True)
     nome: str | None = Field(default=None, min_length=1, max_length=100)
     capacidade: int | None = Field(default=None, gt=0)
     localizacao: str | None = Field(default=None, min_length=1, max_length=100)
+
+    @field_validator("nome", "capacidade", "localizacao")
+    @classmethod
+    def validar_campo(cls, valor):
+        if valor is None:
+            raise ValueError("O campo não pode ser nulo.")
+        return valor
 
 
 class SalaResponse(BaseModel):        # o que a API DEVOLVE
