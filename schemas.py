@@ -31,14 +31,11 @@ class SalaResponse(BaseModel):        # o que a API DEVOLVE
     localizacao: str
 
 
-class LoginRequest(BaseModel):
+class UsuarioCreate(BaseModel):
+    model_config = ConfigDict(str_strip_whitespace=True)
+
     username: str = Field(min_length=1, max_length=100)
-    password: str = Field(min_length=1, max_length=256)
-
-
-class TokenResponse(BaseModel):
-    access_token: str
-    token_type: str = "bearer"
+    password: str = Field(min_length=12, max_length=256)
 
 
 class UsuarioResponse(BaseModel):
@@ -46,5 +43,3 @@ class UsuarioResponse(BaseModel):
 
     id: int
     username: str
-    is_admin: bool
-    is_active: bool

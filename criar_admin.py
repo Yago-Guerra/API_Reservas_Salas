@@ -1,12 +1,12 @@
-"""Cria o primeiro administrador de forma interativa: python criar_admin.py"""
+"""Cria interativamente a conta administradora inicial (atividade da Semana 16)."""
 
 from getpass import getpass
 
 from sqlalchemy import select
 
-from auth import hash_password
 from database import SessionLocal
 from models import Usuario
+from passwords import hash_password
 
 
 def main() -> None:

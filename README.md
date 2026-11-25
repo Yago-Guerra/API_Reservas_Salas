@@ -1,18 +1,17 @@
 # API de reservas de salas
 
-## Preparar o banco e criar o administrador inicial
+## Banco de dados e administrador inicial (Semana 16)
 
 Com o ambiente virtual do projeto ativado e as dependências de `requirements.txt` instaladas:
 
-1. Aplique as migrations: `alembic upgrade head`.
-2. Crie o primeiro administrador: `python criar_admin.py`. O script solicita o nome de usuário e a senha sem exibi-la no terminal. A senha precisa ter entre 12 e 256 caracteres e é armazenada como hash. O script recusa a criação se já existir uma conta administradora.
-3. Gere uma chave aleatória com `python -c "import secrets; print(secrets.token_urlsafe(48))"` e configure o valor impresso na variável de ambiente `AUTH_SECRET_KEY`. Use a mesma chave em todas as instâncias da API e mantenha-a fora do código e do controle de versão. A chave precisa ter pelo menos 32 bytes.
-4. Inicie a API com `uvicorn main:app --reload`, mantendo `AUTH_SECRET_KEY` definida no ambiente do processo.
+1. Aplique as migrations com `alembic upgrade head`.
+2. Crie o administrador inicial com `python criar_admin.py`. O programa solicita o nome de usuário e a senha de forma interativa e recusa criar um segundo administrador inicial.
+3. Inicie a API com `uvicorn main:app --reload`.
 
-O banco permanece no arquivo SQLite `salas.db`, conforme `database.py`. A etapa de migrations deve ser executada antes do script de criação do administrador.
+O banco usa o arquivo SQLite `salas.db`, conforme configurado em `database.py`.
 
-## Autenticação
+## Cadastro de usuários (Semana 17)
 
-Envie `POST /auth/login` com JSON no formato `{"username":"...","password":"..."}`. A resposta contém um token Bearer válido por 30 minutos. Envie-o no cabeçalho `Authorization: Bearer <token>`. `GET /auth/me` retorna os dados não sigilosos da conta autenticada.
+O cadastro é feito por `POST /usuarios`, enviando JSON no formato `{"username":"nome","password":"uma-senha-com-pelo-menos-12-caracteres"}`. A resposta contém somente o identificador e o nome de usuário. Nomes já cadastrados retornam HTTP 409; dados inválidos retornam HTTP 422. A senha é armazenada como hash, e novos usuários não recebem permissão de administrador.
 
-Todas as operações em `/salas` exigem uma conta ativa com permissão de administrador. Não há cadastro público de usuários.
+Login, tokens JWT e proteção/autorização de rotas não fazem parte desta etapa.

@@ -2,24 +2,21 @@ from fastapi import Depends, FastAPI, HTTPException, status
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from sqlalchemy import select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 from starlette.exceptions import HTTPException as StarletteHTTPException
-from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
-
-from auth import create_access_token, decode_access_token, verify_password
+from passwords import hash_password
 from database import SessionLocal
 from models import Sala, Usuario
 from schemas import (
-    LoginRequest,
     SalaCreate,
     SalaResponse,
     SalaUpdate,
-    TokenResponse,
+    UsuarioCreate,
     UsuarioResponse,
 )
 
 app = FastAPI()
-bearer_scheme = HTTPBearer(auto_error=False)
 
 
 @app.exception_handler(RequestValidationError)
@@ -51,32 +48,6 @@ def get_db():
         yield sessao
 
 
-def obter_admin_atual(
-    credenciais: HTTPAuthorizationCredentials | None = Depends(bearer_scheme),
-    db: Session = Depends(get_db),
-) -> Usuario:
-    if credenciais is None or credenciais.scheme.lower() != "bearer":
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Autenticação necessária",
-            headers={"WWW-Authenticate": "Bearer"},
-        )
-    username = decode_access_token(credenciais.credentials)
-    usuario = db.scalar(select(Usuario).where(Usuario.username == username))
-    if usuario is None or not usuario.is_active:
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Usuário inválido ou inativo",
-            headers={"WWW-Authenticate": "Bearer"},
-        )
-    if not usuario.is_admin:
-        raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
-            detail="Acesso restrito a administradores",
-        )
-    return usuario
-
-
 def buscar_sala_ou_404(sala_id: int, db: Session) -> Sala:
     sala = db.get(Sala, sala_id)
     if sala is None:
@@ -89,30 +60,30 @@ def teste():
     return {"msg": "API Funcionando e rodando"}
 
 
-@app.post("/auth/login", response_model=TokenResponse)
-def login(dados: LoginRequest, db: Session = Depends(get_db)):
-    usuario = db.scalar(select(Usuario).where(Usuario.username == dados.username))
-    if (
-        usuario is None
-        or not usuario.is_active
-        or not verify_password(dados.password, usuario.senha_hash)
-    ):
+@app.post("/usuarios", response_model=UsuarioResponse, status_code=status.HTTP_201_CREATED)
+def cadastrar_usuario(dados: UsuarioCreate, db: Session = Depends(get_db)):
+    usuario = Usuario(
+        username=dados.username,
+        senha_hash=hash_password(dados.password),
+        is_admin=False,
+        is_active=True,
+    )
+    db.add(usuario)
+    try:
+        db.commit()
+    except IntegrityError:
+        db.rollback()
         raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Usuário ou senha inválidos",
-            headers={"WWW-Authenticate": "Bearer"},
-        )
-    return TokenResponse(access_token=create_access_token(usuario.username))
-
-
-@app.get("/auth/me", response_model=UsuarioResponse)
-def minha_conta(usuario: Usuario = Depends(obter_admin_atual)):
+            status_code=status.HTTP_409_CONFLICT,
+            detail="Já existe um usuário com esse nome.",
+        ) from None
+    db.refresh(usuario)
     return usuario
 
 
 @app.get("/salas", response_model=list[SalaResponse])
 def listar_salas(
-    db: Session = Depends(get_db), _: Usuario = Depends(obter_admin_atual)
+    db: Session = Depends(get_db)
 ):
     return db.scalars(select(Sala)).all()
 
@@ -121,7 +92,6 @@ def listar_salas(
 def obter_sala(
     sala_id: int,
     db: Session = Depends(get_db),
-    _: Usuario = Depends(obter_admin_atual),
 ):
     return buscar_sala_ou_404(sala_id, db)
 
@@ -130,7 +100,6 @@ def obter_sala(
 def criar_sala(
     dados: SalaCreate,
     db: Session = Depends(get_db),
-    _: Usuario = Depends(obter_admin_atual),
 ):
     sala = Sala(**dados.model_dump())
     db.add(sala)
@@ -144,7 +113,6 @@ def atualizar_sala(
     sala_id: int,
     dados: SalaUpdate,
     db: Session = Depends(get_db),
-    _: Usuario = Depends(obter_admin_atual),
 ):
     sala = buscar_sala_ou_404(sala_id, db)
     for campo, valor in dados.model_dump(exclude_unset=True).items():
@@ -158,7 +126,6 @@ def atualizar_sala(
 def excluir_sala(
     sala_id: int,
     db: Session = Depends(get_db),
-    _: Usuario = Depends(obter_admin_atual),
 ):
     sala = buscar_sala_ou_404(sala_id, db)
     db.delete(sala)
