@@ -1,51 +1,80 @@
 from fastapi import Depends, FastAPI, HTTPException, status
-from sqlalchemy import select
-from sqlalchemy.orm import Session
-
-from database import SessionLocal
-from models import Sala
-from schemas import SalaCreate, SalaResponse, SalaUpdate
-
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
+from sqlalchemy import select
+from sqlalchemy.orm import Session
 from starlette.exceptions import HTTPException as StarletteHTTPException
+from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
+
+from auth import create_access_token, decode_access_token, verify_password
+from database import SessionLocal
+from models import Sala, Usuario
+from schemas import (
+    LoginRequest,
+    SalaCreate,
+    SalaResponse,
+    SalaUpdate,
+    TokenResponse,
+    UsuarioResponse,
+)
 
 app = FastAPI()
+bearer_scheme = HTTPBearer(auto_error=False)
+
 
 @app.exception_handler(RequestValidationError)
 async def tratar_erro_validacao(request, exc):
-    erros = []
-
-    for erro in exc.errors():
-        erros.append({
+    erros = [
+        {
             "field": str(erro["loc"][-1]),
-            "message": erro["msg"].removeprefix("Value error, ")
-        })
-
+            "message": erro["msg"].removeprefix("Value error, "),
+        }
+        for erro in exc.errors()
+    ]
     return JSONResponse(
         status_code=422,
-        content={
-            "status": 422,
-            "message": "Erro de validação",
-            "errors": erros
-        }
+        content={"status": 422, "message": "Erro de validação", "errors": erros},
     )
+
 
 @app.exception_handler(StarletteHTTPException)
 async def tratar_erro_http(request, exc):
     return JSONResponse(
         status_code=exc.status_code,
-        content={
-            "status": exc.status_code,
-            "message": exc.detail
-        },
-        headers=exc.headers
+        content={"status": exc.status_code, "message": exc.detail},
+        headers=exc.headers,
     )
 
 
 def get_db():
     with SessionLocal() as sessao:
         yield sessao
+
+
+def obter_admin_atual(
+    credenciais: HTTPAuthorizationCredentials | None = Depends(bearer_scheme),
+    db: Session = Depends(get_db),
+) -> Usuario:
+    if credenciais is None or credenciais.scheme.lower() != "bearer":
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Autenticação necessária",
+            headers={"WWW-Authenticate": "Bearer"},
+        )
+    username = decode_access_token(credenciais.credentials)
+    usuario = db.scalar(select(Usuario).where(Usuario.username == username))
+    if usuario is None or not usuario.is_active:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Usuário inválido ou inativo",
+            headers={"WWW-Authenticate": "Bearer"},
+        )
+    if not usuario.is_admin:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Acesso restrito a administradores",
+        )
+    return usuario
 
 
 def buscar_sala_ou_404(sala_id: int, db: Session) -> Sala:
@@ -60,18 +89,49 @@ def teste():
     return {"msg": "API Funcionando e rodando"}
 
 
+@app.post("/auth/login", response_model=TokenResponse)
+def login(dados: LoginRequest, db: Session = Depends(get_db)):
+    usuario = db.scalar(select(Usuario).where(Usuario.username == dados.username))
+    if (
+        usuario is None
+        or not usuario.is_active
+        or not verify_password(dados.password, usuario.senha_hash)
+    ):
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Usuário ou senha inválidos",
+            headers={"WWW-Authenticate": "Bearer"},
+        )
+    return TokenResponse(access_token=create_access_token(usuario.username))
+
+
+@app.get("/auth/me", response_model=UsuarioResponse)
+def minha_conta(usuario: Usuario = Depends(obter_admin_atual)):
+    return usuario
+
+
 @app.get("/salas", response_model=list[SalaResponse])
-def listar_salas(db: Session = Depends(get_db)):
+def listar_salas(
+    db: Session = Depends(get_db), _: Usuario = Depends(obter_admin_atual)
+):
     return db.scalars(select(Sala)).all()
 
 
 @app.get("/salas/{sala_id}", response_model=SalaResponse)
-def obter_sala(sala_id: int, db: Session = Depends(get_db)):
+def obter_sala(
+    sala_id: int,
+    db: Session = Depends(get_db),
+    _: Usuario = Depends(obter_admin_atual),
+):
     return buscar_sala_ou_404(sala_id, db)
 
 
 @app.post("/salas", response_model=SalaResponse, status_code=status.HTTP_201_CREATED)
-def criar_sala(dados: SalaCreate, db: Session = Depends(get_db)):
+def criar_sala(
+    dados: SalaCreate,
+    db: Session = Depends(get_db),
+    _: Usuario = Depends(obter_admin_atual),
+):
     sala = Sala(**dados.model_dump())
     db.add(sala)
     db.commit()
@@ -80,7 +140,12 @@ def criar_sala(dados: SalaCreate, db: Session = Depends(get_db)):
 
 
 @app.put("/salas/{sala_id}", response_model=SalaResponse)
-def atualizar_sala(sala_id: int, dados: SalaUpdate, db: Session = Depends(get_db)):
+def atualizar_sala(
+    sala_id: int,
+    dados: SalaUpdate,
+    db: Session = Depends(get_db),
+    _: Usuario = Depends(obter_admin_atual),
+):
     sala = buscar_sala_ou_404(sala_id, db)
     for campo, valor in dados.model_dump(exclude_unset=True).items():
         setattr(sala, campo, valor)
@@ -90,7 +155,11 @@ def atualizar_sala(sala_id: int, dados: SalaUpdate, db: Session = Depends(get_db
 
 
 @app.delete("/salas/{sala_id}", status_code=status.HTTP_204_NO_CONTENT)
-def excluir_sala(sala_id: int, db: Session = Depends(get_db)):
+def excluir_sala(
+    sala_id: int,
+    db: Session = Depends(get_db),
+    _: Usuario = Depends(obter_admin_atual),
+):
     sala = buscar_sala_ou_404(sala_id, db)
     db.delete(sala)
     db.commit()
