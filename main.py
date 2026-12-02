@@ -74,6 +74,17 @@ def obter_usuario_atual(
 
     return usuario
 
+def verificar_admin(
+    usuario: Usuario = Depends(obter_usuario_atual),
+):
+    if not usuario.is_admin:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Acesso restrito a administradores",
+        )
+
+    return usuario
+
 
 def buscar_sala_ou_404(sala_id: int, db: Session) -> Sala:
     sala = db.get(Sala, sala_id)
@@ -141,20 +152,26 @@ def fazer_login(
 @app.get("/salas", response_model=list[SalaResponse])
 def listar_salas(
     db: Session = Depends(get_db),
-    usuario: Usuario = Depends(obter_usuario_atual),
 ):
     return db.scalars(select(Sala)).all()
 
-
-@app.get("/salas/{sala_id}", response_model=SalaResponse)
+@app.get(
+    "/salas/{sala_id}",
+    response_model=SalaResponse,
+    dependencies=[Depends(obter_usuario_atual)],
+)
 def obter_sala(
     sala_id: int,
     db: Session = Depends(get_db),
 ):
     return buscar_sala_ou_404(sala_id, db)
 
-
-@app.post("/salas", response_model=SalaResponse, status_code=status.HTTP_201_CREATED)
+@app.post(
+    "/salas",
+    response_model=SalaResponse,
+    status_code=status.HTTP_201_CREATED,
+    dependencies=[Depends(verificar_admin)],
+)
 def criar_sala(
     dados: SalaCreate,
     db: Session = Depends(get_db),
@@ -166,7 +183,11 @@ def criar_sala(
     return sala
 
 
-@app.put("/salas/{sala_id}", response_model=SalaResponse)
+@app.put(
+    "/salas/{sala_id}",
+    response_model=SalaResponse,
+    dependencies=[Depends(verificar_admin)],
+)
 def atualizar_sala(
     sala_id: int,
     dados: SalaUpdate,
@@ -180,7 +201,11 @@ def atualizar_sala(
     return sala
 
 
-@app.delete("/salas/{sala_id}", status_code=status.HTTP_204_NO_CONTENT)
+@app.delete(
+    "/salas/{sala_id}",
+    status_code=status.HTTP_204_NO_CONTENT,
+    dependencies=[Depends(verificar_admin)],
+)
 def excluir_sala(
     sala_id: int,
     db: Session = Depends(get_db),

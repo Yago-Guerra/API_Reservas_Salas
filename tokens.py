@@ -1,3 +1,6 @@
+#$env:SECRET_KEY = (python -c "import secrets; print(secrets.token_hex(32))")
+#uvicorn main:app --reload
+
 import os
 from datetime import datetime, timedelta, timezone
 
