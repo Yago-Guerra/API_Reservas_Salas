@@ -5,7 +5,10 @@ from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 from starlette.exceptions import HTTPException as StarletteHTTPException
-from passwords import hash_password
+from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
+from tokens import validar_token
+from passwords import hash_password, verify_password
+from tokens import criar_token
 from database import SessionLocal
 from models import Sala, Usuario
 from schemas import (
@@ -14,9 +17,14 @@ from schemas import (
     SalaUpdate,
     UsuarioCreate,
     UsuarioResponse,
+    LoginRequest,
+    TokenResponse,
 )
 
+
 app = FastAPI()
+
+security = HTTPBearer()
 
 
 @app.exception_handler(RequestValidationError)
@@ -46,6 +54,25 @@ async def tratar_erro_http(request, exc):
 def get_db():
     with SessionLocal() as sessao:
         yield sessao
+
+def obter_usuario_atual(
+    credenciais: HTTPAuthorizationCredentials = Depends(security),
+    db: Session = Depends(get_db),
+):
+    username = validar_token(credenciais.credentials)
+
+    usuario = db.scalar(
+        select(Usuario).where(Usuario.username == username)
+    )
+
+    if usuario is None or not usuario.is_active:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Usuário não autenticado ou inativo",
+            headers={"WWW-Authenticate": "Bearer"},
+        )
+
+    return usuario
 
 
 def buscar_sala_ou_404(sala_id: int, db: Session) -> Sala:
@@ -80,10 +107,41 @@ def cadastrar_usuario(dados: UsuarioCreate, db: Session = Depends(get_db)):
     db.refresh(usuario)
     return usuario
 
+@app.post("/login", response_model=TokenResponse)
+def fazer_login(
+    dados: LoginRequest,
+    db: Session = Depends(get_db),
+):
+    usuario = db.scalar(
+        select(Usuario).where(Usuario.username == dados.username)
+    )
+
+    if usuario is None or not verify_password(
+        dados.password, usuario.senha_hash
+    ):
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Usuário ou senha incorretos",
+            headers={"WWW-Authenticate": "Bearer"},
+        )
+
+    if not usuario.is_active:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Usuário inativo",
+        )
+
+    token = criar_token(usuario.username)
+
+    return {
+        "access_token": token,
+        "token_type": "bearer",
+    }
 
 @app.get("/salas", response_model=list[SalaResponse])
 def listar_salas(
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
+    usuario: Usuario = Depends(obter_usuario_atual),
 ):
     return db.scalars(select(Sala)).all()
 
