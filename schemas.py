@@ -1,3 +1,5 @@
+from datetime import datetime
+
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 
@@ -54,3 +56,19 @@ class LoginRequest(BaseModel):
 class TokenResponse(BaseModel):
     access_token: str
     token_type: str = "bearer"
+
+
+class ReservaCreate(BaseModel):
+    sala_id: int = Field(gt=0)
+    inicio: datetime
+    fim: datetime
+
+
+class ReservaResponse(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    sala_id: int
+    usuario_id: int
+    inicio: datetime
+    fim: datetime

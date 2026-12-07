@@ -10,7 +10,7 @@ from tokens import validar_token
 from passwords import hash_password, verify_password
 from tokens import criar_token
 from database import SessionLocal
-from models import Sala, Usuario
+from models import Reserva, Sala, Usuario
 from schemas import (
     SalaCreate,
     SalaResponse,
@@ -19,6 +19,8 @@ from schemas import (
     UsuarioResponse,
     LoginRequest,
     TokenResponse,
+    ReservaCreate,
+    ReservaResponse,
 )
 
 
@@ -213,3 +215,26 @@ def excluir_sala(
     sala = buscar_sala_ou_404(sala_id, db)
     db.delete(sala)
     db.commit()
+
+
+@app.post(
+    "/reservas",
+    response_model=ReservaResponse,
+    status_code=status.HTTP_201_CREATED,
+)
+def criar_reserva(
+    dados: ReservaCreate,
+    usuario: Usuario = Depends(obter_usuario_atual),
+    db: Session = Depends(get_db),
+):
+    buscar_sala_ou_404(dados.sala_id, db)
+    reserva = Reserva(
+        sala_id=dados.sala_id,
+        usuario_id=usuario.id,
+        inicio=dados.inicio,
+        fim=dados.fim,
+    )
+    db.add(reserva)
+    db.commit()
+    db.refresh(reserva)
+    return reserva
