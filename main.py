@@ -238,3 +238,37 @@ def criar_reserva(
     db.commit()
     db.refresh(reserva)
     return reserva
+
+
+@app.get("/reservas", response_model=list[ReservaResponse])
+def listar_reservas_do_usuario(
+    usuario: Usuario = Depends(obter_usuario_atual),
+    db: Session = Depends(get_db),
+):
+    return db.scalars(
+        select(Reserva)
+        .where(Reserva.usuario_id == usuario.id)
+        .order_by(Reserva.inicio)
+    ).all()
+
+
+@app.delete(
+    "/reservas/{reserva_id}",
+    status_code=status.HTTP_204_NO_CONTENT,
+)
+def excluir_reserva_do_usuario(
+    reserva_id: int,
+    usuario: Usuario = Depends(obter_usuario_atual),
+    db: Session = Depends(get_db),
+):
+    reserva = db.scalar(
+        select(Reserva).where(
+            Reserva.id == reserva_id,
+            Reserva.usuario_id == usuario.id,
+        )
+    )
+    if reserva is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Reserva não encontrada")
+
+    db.delete(reserva)
+    db.commit()
