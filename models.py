@@ -1,4 +1,6 @@
-from sqlalchemy import Boolean, Integer, String
+from datetime import datetime
+
+from sqlalchemy import Boolean, DateTime, ForeignKey, Integer, String
 from sqlalchemy.orm import Mapped, mapped_column
 from database import Base
 
@@ -19,3 +21,13 @@ class Usuario(Base):
     senha_hash: Mapped[str] = mapped_column(String(255))
     is_admin: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
     is_active: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
+
+
+class Reserva(Base):
+    __tablename__ = "reservas"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    sala_id: Mapped[int] = mapped_column(ForeignKey("salas.id"), index=True)
+    usuario_id: Mapped[int] = mapped_column(ForeignKey("usuarios.id"), index=True)
+    inicio: Mapped[datetime] = mapped_column(DateTime)
+    fim: Mapped[datetime] = mapped_column(DateTime)
