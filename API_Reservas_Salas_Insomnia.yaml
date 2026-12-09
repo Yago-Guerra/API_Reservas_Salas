@@ -1,0 +1,305 @@
+type: collection.insomnia.rest/5.0
+schema_version: "5.1"
+name: API - Reservas de salas
+meta:
+  id: wrk_4176df7b6f3d42238908098e17df8a3b
+  created: 1796783737931
+  modified: 1796783737931
+  description: ""
+collection:
+  - name: API - Reservas de salas
+    meta:
+      id: fld_b0cd6fefd52b4abc805465333780e866
+      created: 1796783905747
+      modified: 1796785278941
+      sortKey: -1796783905747
+      description: ""
+    children:
+      - name: Usuarios e Autenticação
+        meta:
+          id: fld_0513db9c30bc4dbc925bf1bf5b783d1f
+          created: 1796783918191
+          modified: 1796783918191
+          sortKey: -1796783918191
+          description: ""
+        children:
+          - url: "{{base_url}}/usuarios"
+            name: Cadastrar Usuário
+            meta:
+              id: req_f0f5a369dbaa4485950a975193226397
+              created: 1796783973140
+              modified: 1796784194175
+              isPrivate: false
+              description: ""
+              sortKey: -1796783973140
+            method: POST
+            body:
+              mimeType: application/json
+              text: |-
+                {
+                    "username": "usuario_exemplo",
+                    "password": "SenhaExemplo123"
+                }
+            headers:
+              - name: Content-Type
+                value: application/json
+            settings:
+              renderRequestBody: true
+              encodeUrl: true
+              followRedirects: global
+              cookies:
+                send: true
+                store: true
+              rebuildPath: true
+          - url: "{{base_url}}/login"
+            name: Realizar Login
+            meta:
+              id: req_f3082ce44f3e4db790706d0b7a7c3fc6
+              created: 1796784070454
+              modified: 1796787481377
+              isPrivate: false
+              description: ""
+              sortKey: -1796783973040
+            method: POST
+            body:
+              mimeType: application/json
+              text: |-
+                {
+                    "username": "usuario_exemplo",
+                    "password": "SenhaExemplo123"
+                }
+            headers:
+              - name: Content-Type
+                value: application/json
+            settings:
+              renderRequestBody: true
+              encodeUrl: true
+              followRedirects: global
+              cookies:
+                send: true
+                store: true
+              rebuildPath: true
+      - name: Salas
+        meta:
+          id: fld_15c91dc62e884f048c3f06ea7decb4c2
+          created: 1796783926747
+          modified: 1796783939015
+          sortKey: -1796783918141
+          description: ""
+        children:
+          - url: "{{ base_url }}/salas"
+            name: Listar Salas
+            meta:
+              id: req_7de0d4ef77f54fbca9de496445908ba4
+              created: 1796784169259
+              modified: 1796784240466
+              isPrivate: false
+              description: ""
+              sortKey: -1796784231529
+            method: GET
+            settings:
+              renderRequestBody: true
+              encodeUrl: true
+              followRedirects: global
+              cookies:
+                send: true
+                store: true
+              rebuildPath: true
+          - url: "{{ base_url }}/salas/1"
+            name: Consultar Sala
+            meta:
+              id: req_c4836a9e085d4b97ac9d4979e8628105
+              created: 1796784262932
+              modified: 1796787546003
+              isPrivate: false
+              description: ""
+              sortKey: -1796784231429
+            method: GET
+            authentication:
+              type: bearer
+              token: "{{ token }}"
+            settings:
+              renderRequestBody: true
+              encodeUrl: true
+              followRedirects: global
+              cookies:
+                send: true
+                store: true
+              rebuildPath: true
+          - url: "{{ base_url }}/salas"
+            name: Cadastrar Sala
+            meta:
+              id: req_c72bc67bcdf440f4b227806af68ed6ab
+              created: 1796784366400
+              modified: 1796784558096
+              isPrivate: false
+              description: ""
+              sortKey: -1796784231329
+            method: POST
+            body:
+              mimeType: application/json
+              text: |-
+                {
+                    "nome": "Laboratorio de Informatica",
+                    "capacidade": 30,
+                    "localizacao": "Bloco A"
+                }
+            headers:
+              - name: Content-Type
+                value: application/json
+            authentication:
+              type: bearer
+              token: "{{ token }}"
+            settings:
+              renderRequestBody: true
+              encodeUrl: true
+              followRedirects: global
+              cookies:
+                send: true
+                store: true
+              rebuildPath: true
+          - url: "{{base_url}}/salas/1"
+            name: Atualizar Sala
+            meta:
+              id: req_86b074d68a4c44a1aace6bc2acfeea02
+              created: 1796784596934
+              modified: 1796787232914
+              isPrivate: false
+              description: ""
+              sortKey: -1796784231229
+            method: PUT
+            body:
+              mimeType: application/json
+              text: |-
+                {
+                    "nome": "Laboratorio de Informatica",
+                    "capacidade": 40,
+                    "localizacao": "Bloco B"
+                }
+            headers:
+              - name: Content-Type
+                value: application/json
+            authentication:
+              type: bearer
+              token: "{{token}}"
+            settings:
+              renderRequestBody: true
+              encodeUrl: true
+              followRedirects: global
+              cookies:
+                send: true
+                store: true
+              rebuildPath: true
+          - url: "{{base_url}}/salas/1"
+            name: Deletar Sala
+            meta:
+              id: req_d3c78337612d4b1896aa2d4bb0d810a9
+              created: 1796784668004
+              modified: 1796787229573
+              isPrivate: false
+              description: ""
+              sortKey: -1796784231129
+            method: DELETE
+            authentication:
+              type: bearer
+              token: "{{token}}"
+            settings:
+              renderRequestBody: true
+              encodeUrl: true
+              followRedirects: global
+              cookies:
+                send: true
+                store: true
+              rebuildPath: true
+      - name: Reservas
+        meta:
+          id: fld_99ee9503149b4395a0145e48fa020140
+          created: 1796783933166
+          modified: 1796783936252
+          sortKey: -1796783918091
+          description: ""
+        children:
+          - url: "{{base_url}}/reservas"
+            name: Criar Reserva
+            meta:
+              id: req_d4fcdf2d3ef4480980070bd525c81d45
+              created: 1796784723450
+              modified: 1796787240489
+              isPrivate: false
+              description: ""
+              sortKey: -1796784723450
+            method: POST
+            body:
+              mimeType: application/json
+              text: |-
+                {
+                    "sala_id": 1,
+                    "inicio": "2026-12-20T14:00:00",
+                    "fim": "2026-12-20T16:00:00"
+                }
+            headers:
+              - name: Content-Type
+                value: application/json
+            authentication:
+              type: bearer
+              token: "{{token}}"
+            settings:
+              renderRequestBody: true
+              encodeUrl: true
+              followRedirects: global
+              cookies:
+                send: true
+                store: true
+              rebuildPath: true
+          - url: "{{base_url}}/reservas"
+            name: Consultar Minha Reserva
+            meta:
+              id: req_437800036c0849bcaf946de5fdc632b5
+              created: 1796784776350
+              modified: 1796784825195
+              isPrivate: false
+              description: ""
+              sortKey: -1796784723350
+            method: GET
+            authentication:
+              type: bearer
+              token: "{{token}}"
+            settings:
+              renderRequestBody: true
+              encodeUrl: true
+              followRedirects: global
+              cookies:
+                send: true
+                store: true
+              rebuildPath: true
+          - url: "{{base_url}}/reservas/1"
+            name: Cancelar Reserva
+            meta:
+              id: req_8284c72b577c4433b3814c20756d54e7
+              created: 1796784874451
+              modified: 1796785126271
+              isPrivate: false
+              description: ""
+              sortKey: -1796784723250
+            method: DELETE
+            authentication:
+              type: bearer
+              token: "{{token}}"
+            settings:
+              renderRequestBody: true
+              encodeUrl: true
+              followRedirects: global
+              cookies:
+                send: true
+                store: true
+              rebuildPath: true
+environments:
+  name: Base Environment
+  meta:
+    id: env_452574f31e4e8607e73c9fbb36766336121b15d3
+    created: 1796783737933
+    modified: 1796787517496
+    isPrivate: false
+  data:
+    base_url: http://127.0.0.1:8000
+    token: ""
