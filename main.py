@@ -261,14 +261,19 @@ def excluir_reserva_do_usuario(
     usuario: Usuario = Depends(obter_usuario_atual),
     db: Session = Depends(get_db),
 ):
-    reserva = db.scalar(
-        select(Reserva).where(
-            Reserva.id == reserva_id,
-            Reserva.usuario_id == usuario.id,
-        )
-    )
+    reserva = db.get(Reserva, reserva_id)
+
     if reserva is None:
-        raise HTTPException(status.HTTP_404_NOT_FOUND, "Reserva não encontrada")
+        raise HTTPException(
+            status.HTTP_404_NOT_FOUND,
+            "Reserva não encontrada",
+        )
+
+    if reserva.usuario_id != usuario.id and not usuario.is_admin:
+        raise HTTPException(
+            status.HTTP_403_FORBIDDEN,
+            "Você não possui permissão para cancelar esta reserva.",
+        )
 
     db.delete(reserva)
     db.commit()
