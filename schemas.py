@@ -13,7 +13,7 @@ def para_horario_local(valor: datetime) -> datetime:
     return valor
 
 
-class SalaCreate(BaseModel):          # dados para CRIAR
+class SalaCreate(BaseModel):
     model_config = ConfigDict(str_strip_whitespace=True)
     nome: str = Field(min_length=1, max_length=100)
     capacidade: int = Field(gt=0)     
@@ -34,8 +34,8 @@ class SalaUpdate(BaseModel):
         return valor
 
 
-class SalaResponse(BaseModel):        # o que a API DEVOLVE
-    model_config = ConfigDict(from_attributes=True)  # permite ler objetos do SQLAlchemy
+class SalaResponse(BaseModel): 
+    model_config = ConfigDict(from_attributes=True)
 
     id: int
     nome: str

@@ -1,5 +1,3 @@
-"""Hash de senha para armazenamento seguro das contas cadastradas."""
-
 import base64
 import binascii
 import hashlib
@@ -17,7 +15,6 @@ def hash_password(password: str) -> str:
 
 
 def verify_password(password: str, stored_hash: str) -> bool:
-    """Confere se a senha ta no hash guardado no banco."""
     try:
         algoritmo, iteracoes, salt, digest = stored_hash.split("$")
         if algoritmo != "pbkdf2_sha256":

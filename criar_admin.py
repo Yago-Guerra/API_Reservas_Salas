@@ -1,5 +1,3 @@
-"""Cria interativamente a conta administradora inicial (atividade da Semana 16)."""
-
 from getpass import getpass
 
 from sqlalchemy import select
