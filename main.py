@@ -228,6 +228,27 @@ def criar_reserva(
     db: Session = Depends(get_db),
 ):
     buscar_sala_ou_404(dados.sala_id, db)
+
+    if dados.inicio >= dados.fim:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="O horário de término deve ser posterior ao início.",
+        )
+
+    conflito = db.scalar(
+        select(Reserva).where(
+            Reserva.sala_id == dados.sala_id,
+            Reserva.inicio < dados.fim,
+            Reserva.fim > dados.inicio,
+        )
+    )
+
+    if conflito:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="A sala já possui uma reserva nesse horário.",
+        )
+
     reserva = Reserva(
         sala_id=dados.sala_id,
         usuario_id=usuario.id,
