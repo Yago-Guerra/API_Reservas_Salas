@@ -115,6 +115,7 @@ Authorization: Bearer <token>
 - A reserva pode ser feita com, no máximo, 90 dias de antecedência.
 - O horário de término deve ser posterior ao horário de início.
 - Cada reserva pode durar, no máximo, 8 horas.
+- Não é permitido reservar uma sala em um horário que coincida, total ou parcialmente, com outra reserva da mesma sala.
 - Os horários são considerados no fuso de Brasília (UTC−3).
 
 ## Exemplos de requisições
